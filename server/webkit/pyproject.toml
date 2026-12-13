@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "webkit"
+version = "0.1.0"
+description = "Django WebAuthn authentication and proof-of-work toolkit"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "Django>=4.2",
+    "redis>=5",
+    "webauthn>=3.0.0",
+    "cryptography",
+]
+
+[project.optional-dependencies]
+test = ["pytest", "pytest-django"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["webkit*"]
+namespaces = true
