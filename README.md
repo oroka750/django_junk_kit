@@ -1,6 +1,7 @@
-# Django WebKit
+# Django Junk Kit
 
-A Python toolkit for adding WebAuthn passkey authentication and proof-of-work (PoW) request protection to Django applications.
+A toolkit for adding WebAuthn and proof-of-work (PoW) ratelimit protection to Django applications.
+This also includes fetche wrapper for browser implementation.
 
 ## Features
 
@@ -9,7 +10,7 @@ A Python toolkit for adding WebAuthn passkey authentication and proof-of-work (P
 - In-memory and Redis-backed challenge and PoW token stores.
 - PoW decorators and middleware, plus a CSRF protection decorator.
 
-The Python package source and tests are under `server/webkit/`.
+The Python package source and tests are under `server/junkit/`.
 
 ## Requirements
 
@@ -20,13 +21,13 @@ The package metadata declares Python 3.10 or later and Django 4.2 or later. It a
 From the repository root:
 
 ```shell
-python -m pip install ./server/webkit
+python -m pip install ./server/junkit
 ```
 
 For development and tests:
 
 ```shell
-python -m pip install -e "./server/webkit[test]"
+python -m pip install -e "./server/junkit[test]"
 ```
 
 ## Django setup
@@ -35,12 +36,12 @@ Configure a `WebAuthnManager` with the relying-party ID, allowed origin(s), and 
 
 ```python
 # settings.py
-from webkit.auth.core.managers import WebAuthnManager
-from webkit.pow.core.managers import PowManager
+from junkit.auth.core.managers import WebAuthnManager
+from junkit.pow.core.managers import PowManager
 
 INSTALLED_APPS += [
-    "webkit.auth.apps.AuthConfig",
-    "webkit.pow.apps.PowConfig",
+    "junkit.auth.apps.AuthConfig",
+    "junkit.pow.apps.PowConfig",
 ]
 
 WA_MANAGER = WebAuthnManager(
@@ -57,7 +58,7 @@ The package does not provide a URLconf. To expose its built-in credential views,
 
 ```python
 from django.urls import path
-from webkit.auth.views import AddView, DeleteView
+from junkit.auth.views import AddView, DeleteView
 
 urlpatterns += [
     path("credentials/add/", AddView.as_view()),
@@ -77,8 +78,8 @@ Create a virtual environment, install the editable package with its test extra, 
 
 ```shell
 python -m venv .venv
-python -m pip install -e "./server/webkit[test]"
-python -m pytest server/webkit/tests -q --ds=server.webkit.tests.auth._settings -o consider_namespace_packages=true
+python -m pip install -e "./server/junkit[test]"
+python -m pytest server/junkit/tests -q --ds=server.junkit.tests.auth._settings -o consider_namespace_packages=true
 ```
 
 The tests use an in-memory SQLite database and test-only Django settings. They do not require a live Redis service.
