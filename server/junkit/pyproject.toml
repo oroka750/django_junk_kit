@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "webkit"
+name = "junkit"
 version = "0.1.0"
 description = "Django WebAuthn authentication and proof-of-work toolkit"
 readme = "README.md"
@@ -20,5 +20,5 @@ test = ["pytest", "pytest-django"]
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["webkit*"]
+include = ["junkit*"]
 namespaces = true

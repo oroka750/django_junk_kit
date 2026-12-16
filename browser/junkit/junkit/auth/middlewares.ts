@@ -14,8 +14,6 @@ export class AuthenticationMiddleware extends AbstractBaseMiddleware {
     request: Request,
     fetchWithMiddlewares?: (request: Request) => Promise<Response>,
   ): Promise<[Response, Request]> {
-    if (response.status !== 401 && response.status !== 403) return [response, request]
-
     const authenticationOptionsString = response.headers.get(this.httpHeaderAuthenticationOptions)
     if (!authenticationOptionsString) return [response, request]
     if (request.headers.has(this.httpHeaderAuthenticationResponse)) {
