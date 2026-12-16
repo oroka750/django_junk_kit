@@ -195,6 +195,7 @@ export class PowResponse {
 
 export enum PowRequestStatusCode {
   SUGGESTED = 200,
+  EXHAUSTED = 201,
   REQUIRED = 400
 }
 
@@ -206,7 +207,11 @@ export class PowRequest {
   ) {
     if (
       !(options instanceof PowOptions) ||
-      (status !== PowRequestStatusCode.SUGGESTED && status !== PowRequestStatusCode.REQUIRED)
+      (
+        status !== PowRequestStatusCode.SUGGESTED &&
+        status !== PowRequestStatusCode.EXHAUSTED &&
+        status !== PowRequestStatusCode.REQUIRED
+      )
     ) {
       throw new InvalidArgumentError("PowRequest fields have invalid types.");
     }

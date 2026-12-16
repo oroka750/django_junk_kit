@@ -53,10 +53,15 @@ export class PowMiddleware extends AbstractBaseMiddleware {
       let nextPowResponse: PowResponse | null = await getPowResponse(this.lsKeyNextPowResponse)
       let currentPowResponse: PowResponse | null = await getPowResponse(this.lsKeyCurrentPowResponse)
 
+      const mustReplaceCurrent = (
+        powRequest.status === PowRequestStatusCode.EXHAUSTED
+        || powRequest.status === PowRequestStatusCode.REQUIRED
+      )
+
       // Prevent wasting valid powResponse generated in same/other tabs concurrently.
       if (
         (currentPowResponse && JSON.stringify(currentPowResponse) !== sentPowResponse)
-        || (nextPowResponse && powRequest.status !== PowRequestStatusCode.REQUIRED)
+        || (nextPowResponse && !mustReplaceCurrent)
       ) {
         return
       }
@@ -67,7 +72,7 @@ export class PowMiddleware extends AbstractBaseMiddleware {
         nextPowResponse = new PowResponse(powRequest.options, nonce)
       }
 
-      if (!currentPowResponse || powRequest.status === PowRequestStatusCode.REQUIRED) {
+      if (!currentPowResponse || mustReplaceCurrent) {
         this.storage.setItem(this.lsKeyCurrentPowResponse, JSON.stringify(nextPowResponse))
         this.storage.removeItem(this.lsKeyNextPowResponse)
         return
@@ -101,18 +106,6 @@ export class PowMiddleware extends AbstractBaseMiddleware {
     }
   }
 
-  private async isPowRequiredResponse(response: Response): Promise<boolean> {
-    if (response.status !== 403) return false
-
-    const body: unknown = await response.clone().json().catch(() => null)
-    return (
-      typeof body === 'object'
-      && body !== null
-      && 'error' in body
-      && body.error === 'pow required'
-    )
-  }
-
   // ------------------------------------------
   // Public Methods
   // ------------------------------------------
@@ -143,7 +136,6 @@ export class PowMiddleware extends AbstractBaseMiddleware {
     let retryCount = 0
 
     while (
-      await this.isPowRequiredResponse(response) &&
       powRequest.status === PowRequestStatusCode.REQUIRED &&
       retryCount < maxRetries
     ) {
@@ -163,7 +155,6 @@ export class PowMiddleware extends AbstractBaseMiddleware {
     }
 
     if (
-      await this.isPowRequiredResponse(response) &&
       response.headers.has(this.httpHeaderPowRequest) &&
       powRequest.status === PowRequestStatusCode.REQUIRED
     ) {

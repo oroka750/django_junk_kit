@@ -31,6 +31,7 @@ class PowMiddleware:
         http_header_pow_response = settings.POW_HTTP_HEADER_POW_RESPONSE
 
         response = JsonResponse({"error": "pow required"}, status=403)
+        pow_accepted = False
         remaining_tokens = 0
 
         # Handle pow response
@@ -42,13 +43,21 @@ class PowMiddleware:
             except (BadOptions, BadNonce, Malformed):
                 pass
             else:
+                pow_accepted = True
                 response = self.get_response(request)
 
         # Handle pow request
         if (remaining_tokens * 3) <= manager.token_grant:
+            if not pow_accepted:
+                status = PowRequestStatusCode.REQUIRED
+            elif remaining_tokens == 0:
+                status = PowRequestStatusCode.EXHAUSTED
+            else:
+                status = PowRequestStatusCode.SUGGESTED
+
             pow_request = PowRequest(
                 manager.generate_options(),
-                status=PowRequestStatusCode.REQUIRED if remaining_tokens == 0 else PowRequestStatusCode.SUGGESTED
+                status=status
             )
             response.headers[http_header_pow_request] = json.dumps(pow_request.to_json())
 

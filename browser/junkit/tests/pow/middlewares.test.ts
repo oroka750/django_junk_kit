@@ -200,7 +200,7 @@ describe('PowMiddleware', () => {
       status: 200,
       headers: { [headerReq]: JSON.stringify(new PowRequest(
         createTestOptions(),
-        PowRequestStatusCode.REQUIRED,
+        PowRequestStatusCode.EXHAUSTED,
       )) },
     })
     const globalFetchMock = vi.fn()
@@ -221,7 +221,7 @@ describe('PowMiddleware', () => {
       status: 403,
       headers: { [headerReq]: JSON.stringify(new PowRequest(
         createTestOptions(),
-        PowRequestStatusCode.REQUIRED,
+        PowRequestStatusCode.EXHAUSTED,
       )) },
     })
     const globalFetchMock = vi.fn()
@@ -254,5 +254,23 @@ describe('PowMiddleware', () => {
 
     // Due to mutex protection, worker solve should only execute once
     expect(mockWorkerSolve).toHaveBeenCalledTimes(1)
+  })
+
+  it('decides retry solely from PowRequestStatusCode.REQUIRED without checking HTTP status or body', async () => {
+    const powRequiredWith200 = new Response('not-json', {
+      status: 200,
+      headers: {
+        [headerReq]: JSON.stringify(new PowRequest(createTestOptions(), PowRequestStatusCode.REQUIRED)),
+      },
+    })
+    const successRetryResponse = new Response('Success after retry', { status: 200 })
+    const globalFetchMock = vi.fn().mockResolvedValue(successRetryResponse)
+    vi.stubGlobal('fetch', globalFetchMock)
+
+    const [res] = await middleware.processResponse(powRequiredWith200, new Request(endpoint))
+
+    expect(mockWorkerSolve).toHaveBeenCalledTimes(1)
+    expect(globalFetchMock).toHaveBeenCalledTimes(1)
+    expect(await res.text()).toBe('Success after retry')
   })
 })

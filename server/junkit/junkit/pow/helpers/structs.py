@@ -88,6 +88,7 @@ class PowOptions:
 
 class PowRequestStatusCode(Enum):
     SUGGESTED = 200
+    EXHAUSTED = 201
     REQUIRED = 400
 
 

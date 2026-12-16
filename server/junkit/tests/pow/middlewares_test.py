@@ -134,3 +134,24 @@ class TestPowMiddleware(TestCase):
 
         pow_req = structs.PowRequest.from_json(response.headers[self.header_request])
         self.assertEqual(pow_req.status, structs.PowRequestStatusCode.REQUIRED)
+
+    def test_middleware_exhausted_tokens_header(self):
+        """
+        Test that when PoW verification succeeds and remaining tokens reach 0,
+        the view executes and X-Pow-Request has status 'EXHAUSTED'.
+        """
+        options = self.manager.generate_options()
+        pow_response = structs.PowResponse(options=options, nonce=b'\x02')
+
+        with patch.object(PowManager, 'verify_response', return_value=0):
+            response = self.client.get(
+                "/test-view/",
+                **{f"HTTP_{self.header_response.upper().replace('-', '_')}": json.dumps(pow_response.to_json())}
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content.decode(), "Success")
+        self.assertIn(self.header_request, response.headers)
+
+        pow_req = structs.PowRequest.from_json(response.headers[self.header_request])
+        self.assertEqual(pow_req.status, structs.PowRequestStatusCode.EXHAUSTED)

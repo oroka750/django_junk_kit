@@ -164,6 +164,17 @@ class TestRequirePow(TestCase):
         pow_request = structs.PowRequest.from_json(response.headers[self.http_header_pow_request])
         self.assertEqual(pow_request.status, structs.PowRequestStatusCode.SUGGESTED)
 
+        # 3. Remaining tokens exhausted (remaining = 0 -> attaches EXHAUSTED)
+        with patch.object(managers.PowManager, 'verify_response', return_value=0):
+            response = self.client.get(
+                "/require-pow-test-a/",
+                **{f"HTTP_{self.http_header_pow_response.upper().replace('-', '_')}": json.dumps(pow_response.to_json())}
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(self.http_header_pow_request, response.headers)
+        pow_request = structs.PowRequest.from_json(response.headers[self.http_header_pow_request])
+        self.assertEqual(pow_request.status, structs.PowRequestStatusCode.EXHAUSTED)
+
         with patch.object(managers.PowManager, 'verify_response', return_value=2):
             response = self.client.get(
                 "/require-pow-test-a/",
@@ -173,6 +184,17 @@ class TestRequirePow(TestCase):
         self.assertIn(self.http_header_pow_request, response.headers)
         pow_request = structs.PowRequest.from_json(response.headers[self.http_header_pow_request])
         self.assertEqual(pow_request.status, structs.PowRequestStatusCode.SUGGESTED)
+
+        # 3. Remaining tokens exhausted (remaining = 0 -> attaches EXHAUSTED)
+        with patch.object(managers.PowManager, 'verify_response', return_value=0):
+            response = self.client.get(
+                "/require-pow-test-a/",
+                **{f"HTTP_{self.http_header_pow_response.upper().replace('-', '_')}": json.dumps(pow_response.to_json())}
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(self.http_header_pow_request, response.headers)
+        pow_request = structs.PowRequest.from_json(response.headers[self.http_header_pow_request])
+        self.assertEqual(pow_request.status, structs.PowRequestStatusCode.EXHAUSTED)
 
     def testInvalidArgument(self):
         """

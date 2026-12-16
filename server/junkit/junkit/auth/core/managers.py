@@ -184,22 +184,22 @@ class WebAuthnManager:
         if len(origin) != len(set(origin)):
             raise InvalidArgument("origin must not contain duplicates.")
 
-        timeout = self._clean_timeout(timeout)
-        attestation = self._clean_attestation(attestation)
-        require_user_presence = self._clean_bool("require_user_presence", require_user_presence)
-        verify_sign_count = self._clean_bool("verify_sign_count", verify_sign_count)
-        authenticator_selection = self._clean_authenticator_selection(
+        timeout = self._normalize_timeout(timeout)
+        attestation = self._normalize_attestation(attestation)
+        require_user_presence = self._normalize_bool("require_user_presence", require_user_presence)
+        verify_sign_count = self._normalize_bool("verify_sign_count", verify_sign_count)
+        authenticator_selection = self._normalize_authenticator_selection(
             authenticator_selection if authenticator_selection is not None
             else AuthenticatorSelectionCriteria(
                 resident_key=ResidentKeyRequirement.PREFERRED,
                 user_verification=UserVerificationRequirement.REQUIRED,
             )
         )
-        supported_pub_key_algs = self._clean_supported_pub_key_algs(supported_pub_key_algs)
+        supported_pub_key_algs = self._normalize_supported_pub_key_algs(supported_pub_key_algs)
         if hints is not None:
-            hints = self._clean_hints(hints)
+            hints = self._normalize_hints(hints)
         if pem_root_certs_bytes_by_fmt is not None:
-            pem_root_certs_bytes_by_fmt = self._clean_pem_root_certs(pem_root_certs_bytes_by_fmt)
+            pem_root_certs_bytes_by_fmt = self._normalize_pem_root_certs(pem_root_certs_bytes_by_fmt)
 
         if challenge_store is not None:
             if not isinstance(challenge_store, AbstractBaseWebAuthnChallengeStore):
@@ -229,31 +229,31 @@ class WebAuthnManager:
     # ------------------------------------------
 
     @staticmethod
-    def _clean_timeout(timeout: int) -> int:
+    def _normalize_timeout(timeout: int) -> int:
         if type(timeout) is not int or not (30000 <= timeout <= 600000):
             raise InvalidArgument("timeout must be an integer between 30000 and 600000 ms.")
         return timeout
 
     @staticmethod
-    def _clean_attestation(attestation: AttestationConveyancePreference) -> AttestationConveyancePreference:
+    def _normalize_attestation(attestation: AttestationConveyancePreference) -> AttestationConveyancePreference:
         if not isinstance(attestation, AttestationConveyancePreference):
             raise InvalidArgument("attestation must be AttestationConveyancePreference.")
         return attestation
 
     @staticmethod
-    def _clean_bool(name: str, value: bool) -> bool:
+    def _normalize_bool(name: str, value: bool) -> bool:
         if type(value) is not bool:
             raise InvalidArgument(f"{name} must be bool.")
         return value
 
     @staticmethod
-    def _clean_user_verification(user_verification: UserVerificationRequirement) -> UserVerificationRequirement:
+    def _normalize_user_verification(user_verification: UserVerificationRequirement) -> UserVerificationRequirement:
         if not isinstance(user_verification, UserVerificationRequirement):
             raise InvalidArgument("user_verification must be UserVerificationRequirement.")
         return user_verification
 
     @staticmethod
-    def _clean_authenticator_selection(
+    def _normalize_authenticator_selection(
         authenticator_selection: AuthenticatorSelectionCriteria,
     ) -> AuthenticatorSelectionCriteria:
         if not isinstance(authenticator_selection, AuthenticatorSelectionCriteria):
@@ -266,7 +266,7 @@ class WebAuthnManager:
         return authenticator_selection
 
     @staticmethod
-    def _clean_supported_pub_key_algs(
+    def _normalize_supported_pub_key_algs(
         algs: Sequence[COSEAlgorithmIdentifier],
     ) -> tuple[COSEAlgorithmIdentifier, ...]:
         try:
@@ -280,7 +280,7 @@ class WebAuthnManager:
         return algs
 
     @staticmethod
-    def _clean_hints(hints: Sequence[PublicKeyCredentialHint]) -> tuple[PublicKeyCredentialHint, ...]:
+    def _normalize_hints(hints: Sequence[PublicKeyCredentialHint]) -> tuple[PublicKeyCredentialHint, ...]:
         try:
             hints = tuple(hints)
         except TypeError as e:
@@ -290,7 +290,7 @@ class WebAuthnManager:
         return hints
 
     @staticmethod
-    def _clean_pem_root_certs(
+    def _normalize_pem_root_certs(
         certs_by_fmt: Mapping[AttestationFormat, Sequence[bytes]],
     ) -> Mapping[AttestationFormat, tuple[bytes, ...]]:
         try:
@@ -519,8 +519,8 @@ class WebAuthnManager:
         user_id = self._normalize_user_id(user_id)
         other_info = self._normalize_other_info(other_info)
 
-        timeout = self.timeout if timeout is None else self._clean_timeout(timeout)
-        user_verification = self.user_verification if user_verification is None else self._clean_user_verification(user_verification)
+        timeout = self.timeout if timeout is None else self._normalize_timeout(timeout)
+        user_verification = self.user_verification if user_verification is None else self._normalize_user_verification(user_verification)
 
         allow_credentials = None
         if user_id is not None:
@@ -614,8 +614,8 @@ class WebAuthnManager:
         user_id = self._normalize_user_id(user_id)
 
         # Validate overrides before the challenge is consumed.
-        user_verification = self.user_verification if user_verification is None else self._clean_user_verification(user_verification)
-        verify_sign_count = self.verify_sign_count if verify_sign_count is None else self._clean_bool("verify_sign_count", verify_sign_count)
+        user_verification = self.user_verification if user_verification is None else self._normalize_user_verification(user_verification)
+        verify_sign_count = self.verify_sign_count if verify_sign_count is None else self._normalize_bool("verify_sign_count", verify_sign_count)
 
         # --- Stateful validation + cryptographic signature verification (CPU-intensive, no DB lock held) ---
         try:
@@ -725,17 +725,17 @@ class WebAuthnManager:
         user_id = self._normalize_user_id(user_id)
         other_info = self._normalize_other_info(other_info)
 
-        timeout = self.timeout if timeout is None else self._clean_timeout(timeout)
-        attestation = self.attestation if attestation is None else self._clean_attestation(attestation)
+        timeout = self.timeout if timeout is None else self._normalize_timeout(timeout)
+        attestation = self.attestation if attestation is None else self._normalize_attestation(attestation)
         authenticator_selection = (
             self.authenticator_selection if authenticator_selection is None
-            else self._clean_authenticator_selection(authenticator_selection)
+            else self._normalize_authenticator_selection(authenticator_selection)
         )
         supported_pub_key_algs = (
             self.supported_pub_key_algs if supported_pub_key_algs is None
-            else self._clean_supported_pub_key_algs(supported_pub_key_algs)
+            else self._normalize_supported_pub_key_algs(supported_pub_key_algs)
         )
-        hints = self.hints if hints is None else self._clean_hints(hints)
+        hints = self.hints if hints is None else self._normalize_hints(hints)
 
         exclude_credentials = None
         if user_id is not None:
@@ -828,19 +828,19 @@ class WebAuthnManager:
         # Validate overrides before the challenge is consumed.
         user_verification = (
             self.user_verification if user_verification is None
-            else self._clean_user_verification(user_verification)
+            else self._normalize_user_verification(user_verification)
         )
         require_user_presence = (
             self.require_user_presence if require_user_presence is None
-            else self._clean_bool("require_user_presence", require_user_presence)
+            else self._normalize_bool("require_user_presence", require_user_presence)
         )
         supported_pub_key_algs = (
             self.supported_pub_key_algs if supported_pub_key_algs is None
-            else self._clean_supported_pub_key_algs(supported_pub_key_algs)
+            else self._normalize_supported_pub_key_algs(supported_pub_key_algs)
         )
         pem_root_certs_bytes_by_fmt = (
             self.pem_root_certs_bytes_by_fmt if pem_root_certs_bytes_by_fmt is None
-            else self._clean_pem_root_certs(pem_root_certs_bytes_by_fmt)
+            else self._normalize_pem_root_certs(pem_root_certs_bytes_by_fmt)
         )
 
         try:
