@@ -43,14 +43,14 @@ From the repository root:
 
 ```shell
 git clone https://github.com/oroka750/django_junk_kit.git
-python -m pip install ./server/junkit
+python -m pip install ./django_junk_kit/server/junkit
 ```
 
 For development and tests:
 
 ```shell
 git clone https://github.com/oroka750/django_junk_kit.git
-python -m pip install -e "./server/junkit[test]"
+python -m pip install -e "./django_junk_kit/server/junkit[test]"
 ```
 
 ## Django setup
