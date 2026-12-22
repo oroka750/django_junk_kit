@@ -24,11 +24,25 @@ class RequireAuthenticationTests(SimpleTestCase):
         request.user = user or AnonymousUser()
         return request
 
+    def make_authenticated_user(self, pk=1):
+        return MagicMock(is_authenticated=True, pk=pk)
+
+    def test_anonymous_user_is_rejected_with_login_required(self):
+        protected = require_authentication("test:read")(self.view)
+        request = self.make_request()
+
+        response = protected(request)
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(json.loads(response.content), {"error": "login required"})
+        self.assertIn("no-store", response["Cache-Control"])
+        self.view.assert_not_called()
+
     @patch("server.junkit.junkit.auth.decorators.options_to_json", return_value='{"challenge":"test"}')
     @patch.object(WebAuthnManager, "generate_authentication_options")
     def test_missing_response_returns_step_up_options(self, generate, _options_json):
         protected = require_authentication("test:read")(self.view)
-        request = self.make_request()
+        request = self.make_request(user=self.make_authenticated_user(pk=1))
 
         response = protected(request)
 
@@ -39,14 +53,17 @@ class RequireAuthenticationTests(SimpleTestCase):
         generate.assert_called_once_with(
             session_id="session-1",
             ceremony_id="test:read",
-            user_id=None,
+            user_id=1,
         )
         self.view.assert_not_called()
 
     @patch("server.junkit.junkit.auth.decorators.authenticate", return_value=None)
     def test_invalid_response_is_rejected(self, authenticate):
         protected = require_authentication("test:write")(self.view)
-        request = self.make_request(headers={"X-Webauthn-Response": "invalid"})
+        request = self.make_request(
+            user=self.make_authenticated_user(pk=1),
+            headers={"X-Webauthn-Response": "invalid"},
+        )
 
         response = protected(request)
 
@@ -60,48 +77,48 @@ class RequireAuthenticationTests(SimpleTestCase):
         )
         self.view.assert_not_called()
 
-    @patch("server.junkit.junkit.auth.decorators.login")
     @patch("server.junkit.junkit.auth.decorators.authenticate")
-    def test_valid_response_authenticates_user_and_runs_view(self, authenticate, login):
-        user = MagicMock()
-        user.wa_credential = MagicMock(spec=AuthenticationCredential)
-        authenticate.return_value = user
+    def test_mismatched_user_is_rejected(self, authenticate):
+        authenticate.return_value = MagicMock(pk=2, wa_credential=MagicMock())
         protected = require_authentication("test:write")(self.view)
-        request = self.make_request(headers={"X-Webauthn-Response": "valid"})
+        request = self.make_request(
+            user=self.make_authenticated_user(pk=1),
+            headers={"X-Webauthn-Response": "valid"},
+        )
 
         response = protected(request)
 
-        self.assertEqual(response.status_code, 200)
-        login.assert_called_once_with(request, user)
-        self.assertIs(request.wa_credential, user.wa_credential)
-        self.view.assert_called_once_with(request)
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(json.loads(response.content), {"error": "authentication failed"})
         self.session.cycle_key.assert_not_called()
+        self.view.assert_not_called()
 
     @patch("server.junkit.junkit.auth.decorators.authenticate")
     def test_valid_response_cycles_authenticated_session_by_default(self, authenticate):
-        user = MagicMock()
-        user.wa_credential = MagicMock()
+        user = MagicMock(pk=1)
+        user.wa_credential = MagicMock(spec=AuthenticationCredential)
         authenticate.return_value = user
         protected = require_authentication("test:write")(self.view)
         request = self.make_request(
-            user=MagicMock(is_authenticated=True),
+            user=self.make_authenticated_user(pk=1),
             headers={"X-Webauthn-Response": "valid"},
         )
 
         response = protected(request)
 
         self.assertEqual(response.status_code, 200)
+        self.assertIs(request.wa_credential, user.wa_credential)
         self.session.cycle_key.assert_called_once_with()
         self.view.assert_called_once_with(request)
 
     @patch("server.junkit.junkit.auth.decorators.authenticate")
     def test_cycle_key_false_preserves_authenticated_session(self, authenticate):
-        user = MagicMock()
+        user = MagicMock(pk=1)
         user.wa_credential = MagicMock()
         authenticate.return_value = user
         protected = require_authentication("test:write", cycle_key=False)(self.view)
         request = self.make_request(
-            user=MagicMock(is_authenticated=True),
+            user=self.make_authenticated_user(pk=1),
             headers={"X-Webauthn-Response": "valid"},
         )
 

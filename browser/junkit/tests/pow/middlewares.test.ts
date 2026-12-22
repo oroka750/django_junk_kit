@@ -1,17 +1,15 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { PowMiddleware } from '../../webkit/pow/middlewares'
-import { PowRequest, PowRequestStatusCode, PowResponse, PowOptions, HashAlgorithm } from '../../webkit/pow/helpers/structs'
+import { PowMiddleware } from '../../junkit/pow/middlewares'
+import { PowRequest, PowRequestStatusCode, PowResponse, PowOptions, HashAlgorithm } from '../../junkit/pow/helpers/structs'
 
 const { mockWorkerSolve } = vi.hoisted(() => ({
   mockWorkerSolve: vi.fn(),
 }))
 
-vi.mock('../../webkit/pow/webworker/powWorkerMT', () => ({
-  PowWorkerMainThreadAPI: vi.fn().mockImplementation(function () {
-    return {
-      solvePow: mockWorkerSolve,
-    }
-  }),
+vi.mock('../../junkit/pow/webworker/powWorkerMT', () => ({
+  PowWorkerMainThreadAPI: class {
+    solvePow = mockWorkerSolve
+  },
 }))
 
 // Mock storage for Node / test environment

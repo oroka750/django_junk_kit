@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PowWorkerMainThreadAPI } from '../../../webkit/pow/webworker/powWorkerMT';
-import { PowOptions, PowWorkerResponseStatus, type PowWorkerResponse } from '../../../webkit/pow/helpers/structs';
+import { PowWorkerMainThreadAPI } from '../../../junkit/pow/webworker/powWorkerMT';
+import { PowOptions, PowWorkerResponseStatus, type PowWorkerResponse } from '../../../junkit/pow/helpers/structs';
 
 describe('PowWorkerMainThreadAPI', () => {
   // init mocks

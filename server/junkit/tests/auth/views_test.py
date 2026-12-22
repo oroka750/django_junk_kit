@@ -11,7 +11,7 @@ from webauthn.helpers.structs import AuthenticationCredential, PublicKeyCredenti
 from ...junkit.auth.core.managers import WebAuthnManager
 from ...junkit.auth.helpers.exceptions import BadSession
 from ...junkit.auth.models import WebAuthnCredential
-from ...junkit.auth.views import AddView, DeleteView
+from ...junkit.auth.views import AddView, DeleteView, LoginView
 from ...junkit.pow.core.managers import PowManager
 from ...junkit.pow.core.stores import PowTokenStoreLocMem
 from ...junkit.pow.helpers.structs import PowResponse
@@ -19,6 +19,7 @@ from ...junkit.pow.helpers.structs import PowResponse
 User = get_user_model()
 
 urlpatterns = [
+    path("login/", LoginView.as_view()),
     path("credentials/add/", AddView.as_view()),
     path("credentials/delete/", DeleteView.as_view()),
 ]
@@ -129,16 +130,10 @@ class DefaultWebAuthnViewsTests(TestCase):
                 **self.request_headers(auth_response),
             )
 
-    def test_add_get_requires_step_up_and_generates_options_for_authenticated_user(self):
+    def test_add_get_generates_options_for_authenticated_user(self):
         self.client.force_login(self.alice)
-        self.get_authentication_options("/credentials/add/")
 
         with (
-            patch.object(
-                WebAuthnManager,
-                "verify_authentication_response",
-                return_value=self.alice_old,
-            ),
             patch.object(WebAuthnManager, "generate_registration_options") as generate,
             patch(
                 "server.junkit.junkit.auth.views.options_to_json",
@@ -148,7 +143,7 @@ class DefaultWebAuthnViewsTests(TestCase):
             generate.return_value = MagicMock()
             response = self.client.get(
                 "/credentials/add/",
-                **self.request_headers("alice-auth"),
+                **self.request_headers(),
             )
 
         self.assertEqual(response.status_code, 200)
@@ -157,24 +152,36 @@ class DefaultWebAuthnViewsTests(TestCase):
         self.assertEqual(generate.call_args.kwargs["user_id"], self.alice.pk)
         self.assertEqual(generate.call_args.kwargs["user_name"], "alice")
 
-    def test_add_post_saves_and_returns_registered_credential(self):
+    def test_add_post_requires_step_up_and_saves_registered_credential(self):
         self.client.force_login(self.alice)
+        self.get_authentication_options(
+            "/credentials/add/",
+            method="post",
+            data=json.dumps({"credential": {"id": "registration-response"}}),
+        )
         created_at = datetime(2025, 1, 1, tzinfo=timezone.utc)
         credential = MagicMock()
         credential.aaguid = "aaguid"
         credential.credential_id = b"new-credential"
         credential.created_at = created_at
 
-        with patch.object(
-            WebAuthnManager,
-            "verify_registration_response",
-            return_value=credential,
-        ) as verify:
+        with (
+            patch.object(
+                WebAuthnManager,
+                "verify_authentication_response",
+                return_value=self.alice_old,
+            ),
+            patch.object(
+                WebAuthnManager,
+                "verify_registration_response",
+                return_value=credential,
+            ) as verify,
+        ):
             response = self.client.post(
                 "/credentials/add/",
                 data=json.dumps({"credential": {"id": "registration-response"}}),
                 content_type="application/json",
-                **self.request_headers(),
+                **self.request_headers("alice-auth"),
             )
 
         self.assertEqual(response.status_code, 200)
@@ -299,26 +306,116 @@ class DefaultWebAuthnViewsTests(TestCase):
 
     def test_add_post_rejects_invalid_json_and_registration_failures(self):
         self.client.force_login(self.alice)
-        response = self.client.post(
+        self.get_authentication_options(
             "/credentials/add/",
+            method="post",
             data="{",
-            content_type="application/json",
-            **self.request_headers(),
         )
+        with patch.object(
+            WebAuthnManager,
+            "verify_authentication_response",
+            return_value=self.alice_old,
+        ):
+            response = self.client.post(
+                "/credentials/add/",
+                data="{",
+                content_type="application/json",
+                **self.request_headers("alice-auth"),
+            )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json(), {"error": "Invalid request."})
 
-        with patch.object(
-            WebAuthnManager,
-            "verify_registration_response",
-            side_effect=BadSession(),
+        with (
+            patch.object(
+                WebAuthnManager,
+                "verify_authentication_response",
+                return_value=self.alice_old,
+            ),
+            patch.object(
+                WebAuthnManager,
+                "verify_registration_response",
+                side_effect=BadSession(),
+            ),
         ):
             response = self.client.post(
                 "/credentials/add/",
                 data=json.dumps({"credential": {"id": "expired"}}),
                 content_type="application/json",
-                **self.request_headers(),
+                **self.request_headers("alice-auth"),
             )
 
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json(), {"error": "Registration session expired."})
+
+    def test_login_get_returns_options_for_anonymous_user(self):
+        with (
+            patch.object(WebAuthnManager, "generate_authentication_options") as generate,
+            patch(
+                "server.junkit.junkit.auth.views.options_to_json",
+                return_value='{"challenge":"login"}',
+            ),
+        ):
+            generate.return_value = MagicMock()
+            response = self.client.get("/login/", **self.request_headers())
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json(), {"error": "authentication required"})
+        self.assertEqual(response.headers.get("X-Webauthn-Options"), '{"challenge":"login"}')
+        self.assertIn("no-cache", response.headers.get("Cache-Control", ""))
+        generate.assert_called_once()
+        self.assertEqual(generate.call_args.kwargs["ceremony_id"], "server.junkit.junkit.auth.views:login")
+
+    def test_login_get_and_post_reject_already_authenticated_user(self):
+        self.client.force_login(self.alice)
+
+        get_response = self.client.get("/login/", **self.request_headers())
+        self.assertEqual(get_response.status_code, 409)
+        self.assertEqual(get_response.json(), {"error": "Already logged in."})
+
+        post_response = self.client.post("/login/", **self.request_headers("alice-auth"))
+        self.assertEqual(post_response.status_code, 409)
+        self.assertEqual(post_response.json(), {"error": "Already logged in."})
+
+    def test_login_post_rejects_missing_header_or_session(self):
+        response_no_header = self.client.post("/login/", **self.request_headers())
+        self.assertEqual(response_no_header.status_code, 400)
+        self.assertEqual(response_no_header.json(), {"error": "Invalid request."})
+
+        self.client.get("/login/", **self.request_headers())
+        response_no_header_with_session = self.client.post("/login/", **self.request_headers())
+        self.assertEqual(response_no_header_with_session.status_code, 400)
+        self.assertEqual(response_no_header_with_session.json(), {"error": "Invalid request."})
+
+    def test_login_post_rejects_failed_authentication(self):
+        self.get_authentication_options("/login/")
+
+        with patch.object(
+            WebAuthnManager,
+            "verify_authentication_response",
+            side_effect=BadSession(),
+        ):
+            response = self.client.post("/login/", **self.request_headers("bad-auth"))
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json(), {"error": "authentication failed"})
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_login_post_logs_in_user_on_valid_credential(self):
+        self.get_authentication_options("/login/")
+
+        with patch.object(
+            WebAuthnManager,
+            "verify_authentication_response",
+            return_value=self.alice_old,
+        ) as verify:
+            response = self.client.post("/login/", **self.request_headers("alice-auth"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"success": True})
+        self.assertEqual(self.client.session.get("_auth_user_id"), str(self.alice.pk))
+        verify.assert_called_once_with(
+            credential="alice-auth",
+            session_id=verify.call_args.kwargs["session_id"],
+            ceremony_id="server.junkit.junkit.auth.views:login",
+            user_id=None,
+        )

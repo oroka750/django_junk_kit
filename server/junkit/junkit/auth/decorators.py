@@ -1,7 +1,6 @@
 import logging
 
-from django.conf import settings as django_settings
-from django.contrib.auth import authenticate, login
+from django.contrib.auth import authenticate
 from django.http import JsonResponse, HttpRequest
 from django.utils.cache import add_never_cache_headers
 from functools import wraps
@@ -36,13 +35,17 @@ def require_authentication(
             *args,
             **kwargs
         ):
+            if not request.user.is_authenticated:
+                response = JsonResponse({"error": "login required"}, status=403)
+                add_never_cache_headers(response)
+                return response
+            
             wa_manager: WebAuthnManager = settings.WA_MANAGER
             http_header_wa_options: str = settings.WA_HTTP_HEADER_OPTIONS
             http_header_wa_response: str = settings.WA_HTTP_HEADER_RESPONSE
 
-            request.user.is_authenticated   # This makes sure the session middleware loads session. Do not remove.
-            if request.session.session_key is None:
-                request.session.create()
+            """if request.session.session_key is None:
+                request.session.create()"""
 
             # Handle wa response
             wa_credential = request.headers.get(http_header_wa_response)
@@ -53,14 +56,12 @@ def require_authentication(
                     wa_ceremony_id=ceremony_id,
                 )
 
-                if user is None:
+                if user is None or user.pk != request.user.pk:
                     response = JsonResponse({"error": "authentication failed"}, status=403)
                     add_never_cache_headers(response)
                     return response
 
-                if not request.user.is_authenticated:
-                    login(request, user)
-                elif cycle_key:
+                if cycle_key:
                     request.session.cycle_key()
 
                 request.wa_credential = user.wa_credential

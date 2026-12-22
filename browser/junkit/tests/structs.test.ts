@@ -299,5 +299,28 @@ describe('Fetcher', () => {
       await fetcher.fetch(new Request('https://external.example.com/api/post', { method: 'POST' }));
       expect(capturedRequest?.headers.has('X-CSRFToken')).toBe(false);
     });
+
+    it('should retry solely on X-Csrf-Required header regardless of HTTP status code', async () => {
+      vi.stubGlobal('document', { cookie: 'csrftoken=fresh-csrf-token' });
+
+      const csrfMiddleware = new CsrfMiddleware();
+      const firstResponse = createMockResponse('retry needed', {
+        status: 200,
+        headers: { 'X-Csrf-Required': '1' },
+      }, 'https://example.com/api/post');
+      const retryResponse = createMockResponse('OK', { status: 200 }, 'https://example.com/api/post');
+
+      const mockFetch = vi.fn().mockResolvedValueOnce(retryResponse);
+      vi.stubGlobal('fetch', mockFetch);
+
+      const [res, req] = await csrfMiddleware.processResponse(
+        firstResponse,
+        new Request('https://example.com/api/post', { method: 'POST' }),
+      );
+
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+      expect(req.headers.get('X-CSRFToken')).toBe('fresh-csrf-token');
+      expect(await res.text()).toBe('OK');
+    });
   });
 });

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest'
-import { PowOptions, HashAlgorithm, PowWorkerCommand, PowWorkerResponseStatus, SolvePowReturn} from '../../../webkit/pow/helpers/structs'
-import { PowWorkerWorkerThreadAPI } from '../../../webkit/pow/webworker/powWorkerWT'
+import { PowOptions, HashAlgorithm, PowWorkerCommand, PowWorkerResponseStatus, SolvePowReturn} from '../../../junkit/pow/helpers/structs'
+import { PowWorkerWorkerThreadAPI } from '../../../junkit/pow/webworker/powWorkerWT'
 
 // Helper to verify nonce client-side using Web Crypto API
 const verifyNonce = async (options: PowOptions, nonce: Uint8Array): Promise<boolean> => {
