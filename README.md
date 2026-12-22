@@ -42,12 +42,14 @@ The server package metadata does not declare upper compatibility bounds; compati
 From the repository root:
 
 ```shell
+git clone https://github.com/oroka750/django_junk_kit.git
 python -m pip install ./server/junkit
 ```
 
 For development and tests:
 
 ```shell
+git clone https://github.com/oroka750/django_junk_kit.git
 python -m pip install -e "./server/junkit[test]"
 ```
 
