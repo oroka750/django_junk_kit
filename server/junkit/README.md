@@ -8,6 +8,6 @@ Install from the repository root with:
 python -m pip install ./server/junkit
 ```
 
-See the [repository README](https://github.com/oroka750/django_junkit/blob/main/README.md) for Django configuration, development setup, tests, and known constraints.
+See the [repository README](https://github.com/oroka750/django_junk_kit/blob/main/README.md) for Django configuration, dependencies, development setup, tests, and known constraints.
 
-No license has been selected for this package yet.
+Licensed under the MIT License. See the root `LICENSE` file for details.

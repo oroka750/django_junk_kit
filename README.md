@@ -1,20 +1,41 @@
 # Django Junk Kit
 
 A toolkit for adding WebAuthn and proof-of-work (PoW) ratelimit protection to Django applications.
-This also includes fetche wrapper for browser implementation.
+This also includes a `fetch` wrapper and middlewares for browser implementation.
 
 ## Features
 
 - WebAuthn registration and authentication using Django credentials and authentication backends.
-- Django decorators and built-in views for step-up authentication and credential management.
+- Django decorators and built-in views for login, step-up authentication, and credential management.
 - In-memory and Redis-backed challenge and PoW token stores.
 - PoW decorators and middleware, plus a CSRF protection decorator.
+- Browser `Fetcher` and middlewares (`AuthenticationMiddleware`, `PowMiddleware`, `CsrfMiddleware`) with WebAssembly/Web Worker PoW solving.
 
-The Python package source and tests are under `server/junkit/`.
+The Python package source and tests are under `server/junkit/`, and the browser package source and tests are under `browser/junkit/`.
 
-## Requirements
+## Requirements & Dependencies
 
-The package metadata declares Python 3.10 or later and Django 4.2 or later. It also declares `redis>=5`, `webauthn>=3.0.0`, and `cryptography` as runtime dependencies. The metadata does not declare upper compatibility bounds; compatibility beyond the tested environment is not implied.
+### Server (`server/junkit`)
+
+- **Python**: `>=3.10`
+- **Runtime dependencies** (`server/junkit/pyproject.toml`):
+  - `Django>=4.2`
+  - `redis>=5`
+  - `webauthn>=3.0.0`
+  - `cryptography`
+- **Test dependencies** (`[test]` extra):
+  - `pytest`
+  - `pytest-django`
+
+### Browser (`browser/junkit`)
+
+- **Runtime dependencies** (`browser/junkit/package.json`):
+  - `@simplewebauthn/browser` (`^13.0.0`)
+- **Development / test dependencies**:
+  - `typescript` (`^5.0.0`)
+  - `vitest` (`^3.0.0`)
+
+The server package metadata does not declare upper compatibility bounds; compatibility beyond the tested environment is not implied.
 
 ## Installation
 
@@ -58,9 +79,10 @@ The package does not provide a URLconf. To expose its built-in credential views,
 
 ```python
 from django.urls import path
-from junkit.auth.views import AddView, DeleteView
+from junkit.auth.views import AddView, DeleteView, LoginView
 
 urlpatterns += [
+    path("login/", LoginView.as_view()),
     path("credentials/add/", AddView.as_view()),
     path("credentials/delete/", DeleteView.as_view()),
 ]
@@ -74,6 +96,8 @@ python manage.py migrate
 
 ## Development and tests
 
+### Server
+
 Create a virtual environment, install the editable package with its test extra, then run the server test suite from the repository root:
 
 ```shell
@@ -82,7 +106,16 @@ python -m pip install -e "./server/junkit[test]"
 python -m pytest server/junkit/tests -q --ds=server.junkit.tests.auth._settings -o consider_namespace_packages=true
 ```
 
-The tests use an in-memory SQLite database and test-only Django settings. They do not require a live Redis service.
+The server tests use an in-memory SQLite database and test-only Django settings. Redis store integration tests run when a Redis server is reachable on `localhost:6379` and are skipped otherwise.
+
+### Browser
+
+Install dependencies and run the Vitest suite in `browser/junkit/`:
+
+```shell
+npm --prefix browser/junkit install
+npm --prefix browser/junkit test
+```
 
 ## Known constraints
 
@@ -92,4 +125,4 @@ The tests use an in-memory SQLite database and test-only Django settings. They d
 
 ## License
 
-No license has been selected or included. Choose and add a license before making this repository public; no reuse permission should be inferred from the absence of a license.
+This project is licensed under the [MIT License](LICENSE).
