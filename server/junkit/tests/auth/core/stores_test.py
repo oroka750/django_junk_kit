@@ -55,14 +55,15 @@ class WebAuthnChallengeStoreLocMemTests(SimpleTestCase):
             self.store.pop_challenge(self.fernet, "")
 
     def test_store_and_pop_errors_are_wrapped(self):
-        with patch.object(self.fernet, "encrypt", side_effect=TypeError("invalid payload")):
-            with self.assertRaises(StoreError):
-                self.store.store_challenge(self.fernet, "ceremony-1", self.challenge, 60_000)
+        bad_encrypt_fernet = MagicMock(spec=Fernet)
+        bad_encrypt_fernet.encrypt.side_effect = TypeError("invalid payload")
+        with self.assertRaises(StoreError):
+            self.store.store_challenge(bad_encrypt_fernet, "ceremony-1", self.challenge, 60_000)
 
         self.store.store_challenge(self.fernet, "ceremony-1", self.challenge, 60_000)
-        with patch.object(self.fernet, "decrypt", side_effect=InvalidToken):
-            with self.assertRaises(StoreError):
-                self.store.pop_challenge(self.fernet, "ceremony-1")
+        wrong_fernet = Fernet(Fernet.generate_key())
+        with self.assertRaises(StoreError):
+            self.store.pop_challenge(wrong_fernet, "ceremony-1")
 
 
 class WebAuthnChallengeStoreRedisTests(SimpleTestCase):
