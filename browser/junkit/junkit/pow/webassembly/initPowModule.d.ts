@@ -1,4 +1,4 @@
-import { SolvePowReturn } from "../helpers/structs";
+import { SolvePowReturn } from "../helpers/structs.js";
 
 export interface PowModule {
   _solve_pow(

@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 
-import { type PowWorkerRequest } from "../helpers/structs"
-import { PowWorkerWorkerThreadAPI } from "./powWorkerWT"
+import { type PowWorkerRequest } from "../helpers/structs.js"
+import { PowWorkerWorkerThreadAPI } from "./powWorkerWT.js"
 
 
 const api: PowWorkerWorkerThreadAPI = await PowWorkerWorkerThreadAPI.construct()

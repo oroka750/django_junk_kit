@@ -1,4 +1,4 @@
-import { PowOptions, PowWorkerCommand, PowWorkerResponseStatus, type PowWorkerRequest, type PowWorkerResponse } from '../helpers/structs';
+import { PowOptions, PowWorkerCommand, PowWorkerResponseStatus, type PowWorkerRequest, type PowWorkerResponse } from '../helpers/structs.js';
 
 export class PowWorkerMainThreadAPI {
   /**
@@ -7,7 +7,7 @@ export class PowWorkerMainThreadAPI {
    * where the key is connection id (worker request/response id) and value is obj comprised of resolver and rejector.
    */
   constructor (
-    private readonly worker: Worker = new Worker(new URL('./powWorker.ts', import.meta.url), { type: 'module' }),
+    private readonly worker: Worker = new Worker(new URL('./powWorker.js', import.meta.url), { type: 'module' }),
     private readonly activeConnections = new Map<string, { resolve: (val: any) => void; reject: (err: any) => void }>()
   ) {
     this.worker.onmessage = (event: MessageEvent<PowWorkerResponse>) => {

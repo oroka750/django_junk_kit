@@ -35,6 +35,14 @@ The Python package source and tests are under `server/junkit/`, and the browser 
   - `typescript` (`^5.0.0`)
   - `vitest` (`^3.0.0`)
 
+To install the browser package from a local clone, run this in the consuming application's directory. `--install-links` packs the local package instead of symlinking its development files:
+
+```shell
+npm install --install-links ./django_junk_kit/browser/junkit
+```
+
+Then import its public API with `import { Fetcher, PowMiddleware } from "@junkit/browser"`. The package builds during installation and includes only its runtime output; its tests and development sources are not installed with consumers.
+
 The server package metadata does not declare upper compatibility bounds; compatibility beyond the tested environment is not implied.
 
 ## Installation

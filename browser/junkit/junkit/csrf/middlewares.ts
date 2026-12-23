@@ -1,4 +1,4 @@
-import { AbstractBaseMiddleware } from "../structs";
+import { AbstractBaseMiddleware } from "../structs.js";
 
 
 /**

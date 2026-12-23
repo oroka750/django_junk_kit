@@ -1,6 +1,6 @@
-import { AbstractBaseMiddleware } from '../structs'
-import { PowRequest, PowRequestStatusCode, PowResponse } from './helpers/structs'
-import { PowWorkerMainThreadAPI } from './webworker/powWorkerMT'
+import { AbstractBaseMiddleware } from '../structs.js'
+import { PowRequest, PowRequestStatusCode, PowResponse } from './helpers/structs.js'
+import { PowWorkerMainThreadAPI } from './webworker/powWorkerMT.js'
 
 export class PowMiddleware extends AbstractBaseMiddleware {
   constructor(

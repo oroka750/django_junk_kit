@@ -1,5 +1,5 @@
 import { startAuthentication } from "@simplewebauthn/browser";
-import { AbstractBaseMiddleware } from '../structs'
+import { AbstractBaseMiddleware } from '../structs.js'
 
 export class AuthenticationMiddleware extends AbstractBaseMiddleware {
   constructor (
