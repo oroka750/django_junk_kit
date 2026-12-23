@@ -13,52 +13,37 @@ This also includes a `fetch` wrapper and middlewares for browser implementation.
 
 The Python package source and tests are under `server/junkit/`, and the browser package source and tests are under `browser/junkit/`.
 
-## Requirements & Dependencies
+## Dependencies
 
-### Server (`server/junkit`)
+### Server
 
-- **Python**: `>=3.10`
-- **Runtime dependencies** (`server/junkit/pyproject.toml`):
-  - `Django>=4.2`
-  - `redis>=5`
-  - `webauthn>=3.0.0`
   - `cryptography`
-- **Test dependencies** (`[test]` extra):
+  - `Django>=4.2`
+  - `Python>=3.10`
   - `pytest`
   - `pytest-django`
+  - `redis>=5`
+  - `webauthn>=3.0.0`
 
-### Browser (`browser/junkit`)
+### Browser
 
-- **Runtime dependencies** (`browser/junkit/package.json`):
   - `@simplewebauthn/browser` (`^13.0.0`)
-- **Development / test dependencies**:
   - `typescript` (`^5.0.0`)
   - `vitest` (`^3.0.0`)
 
-To install the browser package from a local clone, run this in the consuming application's directory. `--install-links` packs the local package instead of symlinking its development files:
-
-```shell
-npm install --install-links ./django_junk_kit/browser/junkit
-```
-
-Then import its public API with `import { Fetcher, PowMiddleware } from "@junkit/browser"`. The package builds during installation and includes only its runtime output; its tests and development sources are not installed with consumers.
-
-The server package metadata does not declare upper compatibility bounds; compatibility beyond the tested environment is not implied.
 
 ## Installation
 
-From the repository root:
-
-```shell
+```PowerShell
+# cd path/to/your/frontend (where node modules live)
 git clone https://github.com/oroka750/django_junk_kit.git
-python -m pip install ./django_junk_kit/server/junkit
-```
-
-For development and tests:
-
-```shell
-git clone https://github.com/oroka750/django_junk_kit.git
-python -m pip install -e "./django_junk_kit/server/junkit[test]"
+python -m pip install .\django_junk_kit\server\junkit
+npm --prefix .\django_junk_kit\browser\junkit install
+npm --prefix .\django_junk_kit\browser\junkit run build
+npm pack .\django_junk_kit\browser\junkit
+npm install .\junkit-browser-0.1.0.tgz
+Remove-Item -Recurse -Force .\django_junk_kit
+Remove-Item -Force .\junkit-browser-0.1.0.tgz
 ```
 
 ## Django setup
@@ -102,29 +87,6 @@ These views require an authenticated user and apply the package's CSRF and PoW p
 
 ```shell
 python manage.py migrate
-```
-
-## Development and tests
-
-### Server
-
-Create a virtual environment, install the editable package with its test extra, then run the server test suite from the repository root:
-
-```shell
-python -m venv .venv
-python -m pip install -e "./server/junkit[test]"
-python -m pytest server/junkit/tests -q --ds=server.junkit.tests.auth._settings -o consider_namespace_packages=true
-```
-
-The server tests use an in-memory SQLite database and test-only Django settings. Redis store integration tests run when a Redis server is reachable on `localhost:6379` and are skipped otherwise.
-
-### Browser
-
-Install dependencies and run the Vitest suite in `browser/junkit/`:
-
-```shell
-npm --prefix browser/junkit install
-npm --prefix browser/junkit test
 ```
 
 ## Known constraints
