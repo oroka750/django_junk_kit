@@ -1,5 +1,5 @@
-import { PowOptions, PowWorkerCommand, PowWorkerResponseStatus, SolvePowReturn, type PowWorkerRequest, type PowWorkerResponse } from "../helpers/structs";
-import initPowModule, { type PowModule } from "../webassembly/initPowModule";
+import { PowOptions, PowWorkerCommand, PowWorkerResponseStatus, SolvePowReturn, type PowWorkerRequest, type PowWorkerResponse } from "../helpers/structs.js";
+import initPowModule, { type PowModule } from "../webassembly/initPowModule.js";
 
 
 export class PowWorkerWorkerThreadAPI {

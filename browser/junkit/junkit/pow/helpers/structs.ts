@@ -1,5 +1,5 @@
-import { InvalidArgumentError } from "./errors";
-import { base64URLStringToBytes, bytesToBase64URLString } from "./converters";
+import { InvalidArgumentError } from "./errors.js";
+import { base64URLStringToBytes, bytesToBase64URLString } from "./converters.js";
 
 export enum HashAlgorithm {
   SHA256 = 1

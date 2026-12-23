@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM", "WebWorker"],
+    "rootDir": "./junkit",
+    "outDir": "./dist",
+    "declaration": true,
+    "skipLibCheck": true,
+    "noEmitOnError": true
+  },
+  "include": ["junkit/**/*.ts"],
+  "exclude": ["tests", "devs", "dist", "node_modules"]
+}
