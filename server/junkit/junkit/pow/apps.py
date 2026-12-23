@@ -3,7 +3,7 @@ from django.apps import AppConfig
 class PowConfig(AppConfig):
     default_auto_field = 'django.db.models.BigAutoField'
     name = __package__
-    label = 'webkit_pow'
+    label = 'junkit_pow'
 
     def ready(self):
         from . import settings

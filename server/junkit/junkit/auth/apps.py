@@ -3,7 +3,7 @@ from django.apps import AppConfig
 class AuthConfig(AppConfig):
     default_auto_field = 'django.db.models.BigAutoField'
     name = __package__
-    label = 'webkit_auth'
+    label = 'junkit_auth'
 
     def ready(self):
         from . import settings
