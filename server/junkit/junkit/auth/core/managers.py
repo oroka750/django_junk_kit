@@ -122,12 +122,6 @@ class WebAuthnManager:
     def require_user_verification(self) -> bool:
         return self.user_verification is UserVerificationRequirement.REQUIRED
 
-    def __getattr__(self, name: str) -> Self:
-        try:
-            return self.__dict__["_permissions"][name]
-        except KeyError:
-            raise AttributeError(name) from None
-
     def __setattr__(self, name: str, value: Any) -> None:
         if self._finalized:
             raise AttributeError("WebAuthnManager is immutable.")
@@ -339,9 +333,14 @@ class WebAuthnManager:
         Combines ceremony_id and session_id with length prefix encoding to prevent
         concatenation collision attacks, prefixed with CHALLENGE_KEY_PREFIX.
         """
-        parts = (ceremony_id, session_id)
-        data = b"".join(len(b).to_bytes(4, "big") + b for b in (p.encode("utf-8") for p in parts))
-        return f"wa_challenge:{sha256(data).hexdigest()}"
+        def _encode_part(value: str) -> bytes:
+            data = value.encode("utf-8")
+            return len(data).to_bytes(4, "big") + data
+
+        payload = _encode_part(ceremony_id) + _encode_part(session_id)
+        digest = sha256(payload).hexdigest()
+
+        return f"wa_challenge:{digest}"
 
     def _normalize_user_id(
         self,
